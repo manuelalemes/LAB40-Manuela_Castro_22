@@ -1,18 +1,20 @@
 // Funcionalidade 22: Filtro de números pares.
-// Objetivo: Retorna somente os números pares de uma lista.
-// Exemplo de entrada: { valores: [1, 2, 3, 4] }
-// Implemente conforme as regras e critérios do enunciado fornecido pelo professor.
+// Retorna somente os números inteiros pares de uma lista.
+// Política: lista vazia retorna []; zero e negativos pares são aceitos;
+// decimais, strings e itens não numéricos são rejeitados com Error.
 
-const implemented = false;
+const implemented = true;
 
-// Desenvolva a regra de negócio e valide todos os dados de entrada.
 function execute(input) {
-  // TODO: substituir este bloco pela implementação testada da funcionalidade.
-  void input;
-  throw new Error("Funcionalidade ainda não implementada.");
+  const { valores } = input || {};
+
+  if (!Array.isArray(valores) || !valores.every(Number.isInteger)) {
+    throw new Error("Informe um array de números inteiros.");
+  }
+
+  return { pares: valores.filter((n) => n % 2 === 0) };
 }
 
-// Mantém o contrato de integração utilizado pela API central.
 module.exports = {
   id: 22,
   name: "Filtro de números pares",
