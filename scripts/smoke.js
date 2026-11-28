@@ -15,30 +15,40 @@ async function waitHealth() {
   throw new Error('Servidor não respondeu em /health');
 }
 
-(async () => {
-  let code = 0;
-  try {
-    await waitHealth();
-    const health = await (await fetch(`${base}/health`)).json();
-    assert.equal(health.status, 'ok');
+function extrairLista(corpo) {
+  if (Array.isArray(corpo)) return corpo;
+  const lista = Object.values(corpo).find(Array.isArray);
+  assert.ok(lista, '/api/features não retornou uma lista de funcionalidades');
+  return lista;
+}
 
-    const lista = await (await fetch(`${base}/api/features`)).json();
-    const features = Array.isArray(lista) ? lista : lista.features;
-    assert.ok(features.find((f) => f.id === 22 && f.implemented === true));
+async function main() {
+  await waitHealth();
 
-    const resp = await fetch(`${base}/api/features/22`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ valores: [1, 2, 3, 4] })
-    });
-    assert.equal(resp.status, 200);
-    assert.deepEqual((await resp.json()).result.pares, [2, 4]);
-    console.log('Smoke test OK');
-  } catch (err) {
+  const health = await (await fetch(`${base}/health`)).json();
+  assert.equal(health.status, 'ok');
+
+  const corpo = await (await fetch(`${base}/api/features`)).json();
+  const feature = extrairLista(corpo).find((f) => f.id === 22);
+  assert.ok(feature && feature.implemented === true, 'feature 22 deve estar implemented');
+
+  const resp = await fetch(`${base}/api/features/22`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valores: [1, 2, 3, 4] })
+  });
+  assert.equal(resp.status, 200);
+  assert.deepEqual((await resp.json()).result.pares, [2, 4]);
+}
+
+server.on('exit', () => {
+  process.exit(process.exitCode || 0);
+});
+
+main()
+  .then(() => console.log('Smoke test OK'))
+  .catch((err) => {
     console.error('Smoke test falhou:', err.message);
-    code = 1;
-  } finally {
-    server.kill();
-    process.exit(code);
-  }
-})();
+    process.exitCode = 1;
+  })
+  .finally(() => server.kill());
